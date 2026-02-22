@@ -23,5 +23,20 @@ cmd_execute_assembly.setPreHook(function (id, cmdline, parsed_json, ...parsed_li
     ax.execute_alias(id, cmdline, `execute bof ${bof_path} ${bof_params}`, message);
 });
 
-var group_exec = ax.create_commands_group("Execution-BOF", [cmd_execute_assembly, cmd_no_consolation]);
+var cmd_powerchell = ax.create_command("powerchell", "Unmanaged PowerShell hosting + bypasses (initial port)", "powerchell -c \"$PSVersionTable\"");
+cmd_powerchell.addArgString("mode", true, "Mode: -c or -interactive");
+cmd_powerchell.addArgString("command", false, "Command string for -c", "");
+cmd_powerchell.setPreHook(function (id, cmdline, parsed_json, ...parsed_lines) {
+    let mode = parsed_json["mode"];
+    let command = parsed_json["command"];
+
+    // Pack as two cstr to match BOF go() parsing
+    let bof_params = ax.bof_pack("cstr,cstr", [mode, command]);
+    let bof_path = ax.script_dir() + "_bin/powerchell." + ax.arch(id) + ".o";
+    let message = "Task: powerchell " + mode;
+
+    ax.execute_alias(id, cmdline, `execute bof ${bof_path} ${bof_params}`, message);
+});
+
+var group_exec = ax.create_commands_group("Execution-BOF", [cmd_execute_assembly, cmd_no_consolation, cmd_powerchell]);
 ax.register_commands_group(group_exec, ["beacon", "gopher", "kharon"], ["windows"], []);
